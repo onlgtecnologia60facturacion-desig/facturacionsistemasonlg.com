@@ -1758,8 +1758,8 @@ body{font-family:'Manrope','Segoe UI',Tahoma,sans-serif;background:#f1f6fe}
                             <div class="form-group">
                                 <label>Tipo de Factura</label>
                                 <select id="invoiceType" onchange="toggleSaleTypeUI()">
-                                    <option value="ticket">Factura de Contado</option>
-                                    <option value="invoice">Factura Legal (con RTN del cliente)</option>
+                                    <option value="ticket">Factura a consumidor final / contado</option>
+                                    <option value="invoice">Factura para comprador que requiere crédito fiscal (RTN)</option>
                                     <option value="credit">Factura a Crédito</option>
                                 </select>
                             </div>
@@ -1770,7 +1770,17 @@ body{font-family:'Manrope','Segoe UI',Tahoma,sans-serif;background:#f1f6fe}
                                     <option value="credit">Crédito (Fiado)</option>
                                 </select>
                             </div>
-                            <div class="form-group"><label>RTN del cliente (14 dígitos)</label><input type="text" id="saleCustomerRtn" inputmode="numeric" maxlength="17" placeholder="Vacío = Consumidor Final"></div>
+                            <div class="form-group"><label>Tipo de comprador</label><select id="saleBuyerFiscalType"><option value="consumer">Consumidor final</option><option value="taxpayer">Obligado tributario (requiere RTN)</option><option value="exempt">Obligado tributario exonerado</option></select></div>
+                            <div class="form-group"><label>RTN del cliente (14 dígitos, si corresponde)</label><input type="text" id="saleCustomerRtn" inputmode="numeric" maxlength="17" placeholder="RTN del comprador"></div>
+                            <div class="form-group"><label>Tipo y número de identificación (DNI o pasaporte)</label><input type="text" id="saleCustomerIdentification" maxlength="30" placeholder="Obligatorio en ventas mayores a L 10,000"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Orden de compra exenta (si aplica)</label><input type="text" id="saleExemptOrderNo" maxlength="40" placeholder="Número correlativo autorizado"></div>
+                            <div class="form-group"><label>Constancia de Registro de Exonerados (si aplica)</label><input type="text" id="saleExoneratedRegNo" maxlength="40" placeholder="Número correlativo"></div>
+                            <div class="form-group"><label>Registro SAG / sector agroindustrial (si aplica)</label><input type="text" id="saleSagRegNo" maxlength="40" placeholder="Número identificativo"></div>
+                        </div>
+                        <div class="form-row" id="saleExchangeRateRow" style="display:none;">
+                            <div class="form-group"><label>Tipo de cambio: lempiras por unidad de moneda</label><input type="number" id="saleExchangeRate" min="0" step="0.0001" placeholder="Ej. 26.5000"></div>
                         </div>
                     </div>
 
@@ -2427,6 +2437,26 @@ body{font-family:'Manrope','Segoe UI',Tahoma,sans-serif;background:#f1f6fe}
                             <input type="text" id="settingsAddress" placeholder="Dirección completa">
                         </div>
                     </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Razón o denominación social registrada (SAR)</label>
+                            <input type="text" id="settingsFiscalLegalName" placeholder="Nombre legal registrado en el RTN">
+                        </div>
+                        <div class="form-group">
+                            <label>Nombre comercial registrado (si aplica)</label>
+                            <input type="text" id="settingsFiscalTradeName" placeholder="Nombre comercial registrado">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Dirección de casa matriz</label>
+                            <input type="text" id="settingsFiscalMatrixAddress" placeholder="Dirección fiscal de la casa matriz">
+                        </div>
+                        <div class="form-group">
+                            <label>Dirección del establecimiento / punto de emisión</label>
+                            <input type="text" id="settingsFiscalEstablishmentAddress" placeholder="Dirección exacta del establecimiento">
+                        </div>
+                    </div>
 
                     <div class="form-row">
                         <div class="form-group">
@@ -2469,14 +2499,16 @@ body{font-family:'Manrope','Segoe UI',Tahoma,sans-serif;background:#f1f6fe}
                         <div class="form-group"><label>Rango autorizado: desde</label><input type="text" id="settingsRangeFrom" maxlength="19" placeholder="001-001-01-00000001"></div>
                         <div class="form-group"><label>Rango autorizado: hasta</label><input type="text" id="settingsRangeTo" maxlength="19" placeholder="001-001-01-00001000"></div>
                     </div>
-                    <p style="font-size:.82rem;color:#6b7280">Formato de factura <b>NNN-NNN-NN-NNNNNNNN</b>: establecimiento, punto de emisión, tipo de documento (01 = factura) y correlativo de 8 dígitos. El sistema toma esos datos del rango y avanza el correlativo solo. El RTN (arriba) debe tener 14 dígitos.</p>
+                    <p style="font-size:.82rem;color:#6b7280">Formato de factura <b>NNN-NNN-NN-NNNNNNNN</b>: establecimiento, punto de emisión, tipo de documento (01 = factura) y correlativo de 8 dígitos. El sistema toma esos datos del rango y avanza el correlativo solo. El RTN del emisor debe coincidir con el registrado ante la SAR.</p>
+                    <div class="alert alert-warning" style="margin-top:.8rem">
+                        <b>Importante:</b> completar estos campos no constituye autorización fiscal. Usa únicamente CAI, rango, fechas y modalidad efectivamente autorizados a este obligado tributario. No uses datos de ejemplo para emitir documentos reales.
+                    </div>
                 </div>
 
                 <div class="card" id="invoiceExtraCard">
                     <h2><i class="fas fa-file-invoice"></i> Datos adicionales de la factura</h2>
                     <p style="font-size:0.85rem;color:#6b7280;margin-top:-0.5rem;margin-bottom:0.75rem;">
-                        Estos datos los configura el <strong>propietario</strong> y se imprimen al pie de cada factura nueva.
-                        Si dejas un campo vacío, en la factura aparecerá la línea en blanco (____) para llenarla a mano.
+                        Estos campos son notas generales de referencia. Los números de Orden de Compra Exenta, Registro de Exonerados y SAG correspondientes a una operación se capturan en Nueva Venta para que queden guardados en esa factura.
                     </p>
                     <div class="form-row">
                         <div class="form-group"><label>No. Orden de compra exenta</label><input type="text" id="settingsExemptOrderNo" maxlength="40" placeholder="Opcional"></div>
@@ -4548,6 +4580,12 @@ function completeSale() {
         customerId: customerIdRaw ? Number(customerIdRaw) : null,
         customerName: customerNameTyped || null,
         customerRtn: ((document.getElementById('saleCustomerRtn') || {}).value || '').replace(/\D/g, ''),
+        customerIdentification: ((document.getElementById('saleCustomerIdentification') || {}).value || '').trim(),
+        buyerFiscalType: ((document.getElementById('saleBuyerFiscalType') || {}).value || 'consumer'),
+        exemptOrderNo: ((document.getElementById('saleExemptOrderNo') || {}).value || '').trim(),
+        exoneratedRegNo: ((document.getElementById('saleExoneratedRegNo') || {}).value || '').trim(),
+        sagRegNo: ((document.getElementById('saleSagRegNo') || {}).value || '').trim(),
+        exchangeRate: parseFloat((document.getElementById('saleExchangeRate') || {}).value) || null,
         totalWords: numeroALetras(total),
         invoiceType: invoiceType,
         paymentMethod: paymentMethod,
@@ -12109,6 +12147,312 @@ pfProceed = async function (acc) {
         draw('anD', { type: 'bar', data: { labels: DIA, datasets: [{ data: byD, backgroundColor: '#8b5cf6', borderRadius: 6 }] }, options: base });
     };
 })();
+
+/* ==================== PARCHE SAR HONDURAS - ONLG ====================
+   Basado en Acuerdo 481-2017 y reformas 609-2017, 725-2018 y 817-2018.
+   Este parche organiza campos y validaciones; NO concede autorización SAR.
+*/
+(function ONLGSARPatch() {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const sarFieldIds = [
+        'settingsFiscalLegalName','settingsFiscalTradeName',
+        'settingsFiscalMatrixAddress','settingsFiscalEstablishmentAddress',
+        'settingsFiscalPrinterName','settingsFiscalPrinterRTN','settingsFiscalPrinterCertificate'
+    ];
+
+    // Campos opcionales de imprenta: aplican únicamente si se utiliza formato preimpreso.
+    const fiscalCard = $('settingsCAI') && $('settingsCAI').closest('.card');
+    if (fiscalCard && !$('settingsFiscalPrinterName')) {
+        const box = document.createElement('div');
+        box.className = 'card';
+        box.id = 'sarPrinterFields';
+        box.innerHTML = `
+          <h3>Datos de imprenta certificada (solo si aplica)</h3>
+          <p style="font-size:.82rem;color:#6b7280">Completa estos datos únicamente cuando el documento use formato preimpreso por imprenta certificada. No inventes ni uses datos de una imprenta que no corresponda.</p>
+          <div class="form-row">
+            <div class="form-group"><label>Nombre o razón social de la imprenta</label><input id="settingsFiscalPrinterName" type="text" maxlength="120"></div>
+            <div class="form-group"><label>RTN de la imprenta</label><input id="settingsFiscalPrinterRTN" type="text" maxlength="17"></div>
+            <div class="form-group"><label>Número de certificado del Registro Fiscal de Imprentas</label><input id="settingsFiscalPrinterCertificate" type="text" maxlength="60"></div>
+          </div>`;
+        fiscalCard.insertAdjacentElement('afterend', box);
+    }
+
+    function sarCfg() {
+        appData.company = appData.company || {};
+        return appData.company.sarFiscal = appData.company.sarFiscal || {};
+    }
+    function digits(v) { return String(v || '').replace(/\D/g, ''); }
+    function validRTN(v) { return digits(v).length === 14; }
+    function validRange(v) { return /^\d{3}-\d{3}-01-\d{8}$/.test(String(v || '')); }
+    function rangePrefix(v) { return String(v || '').slice(0, 11); }
+    function rangeSeq(v) { return validRange(v) ? parseInt(String(v).slice(-8), 10) : 0; }
+
+    const oldLoad = loadSettings;
+    loadSettings = function () {
+        const result = oldLoad.apply(this, arguments);
+        const f = sarCfg();
+        const map = {
+            settingsFiscalLegalName: 'legalName',
+            settingsFiscalTradeName: 'tradeName',
+            settingsFiscalMatrixAddress: 'matrixAddress',
+            settingsFiscalEstablishmentAddress: 'establishmentAddress',
+            settingsFiscalPrinterName: 'printerName',
+            settingsFiscalPrinterRTN: 'printerRTN',
+            settingsFiscalPrinterCertificate: 'printerCertificate'
+        };
+        Object.keys(map).forEach(id => { if ($(id)) $(id).value = f[map[id]] || ''; });
+        return result;
+    };
+
+    const oldSave = saveSettings;
+    saveSettings = function () {
+        const f = sarCfg();
+        const map = {
+            settingsFiscalLegalName: 'legalName',
+            settingsFiscalTradeName: 'tradeName',
+            settingsFiscalMatrixAddress: 'matrixAddress',
+            settingsFiscalEstablishmentAddress: 'establishmentAddress',
+            settingsFiscalPrinterName: 'printerName',
+            settingsFiscalPrinterRTN: 'printerRTN',
+            settingsFiscalPrinterCertificate: 'printerCertificate'
+        };
+        Object.keys(map).forEach(id => { if ($(id)) f[map[id]] = $(id).value.trim(); });
+
+        const sellerRTN = $('settingsRTN') ? $('settingsRTN').value.trim() : '';
+        if (sellerRTN && !validRTN(sellerRTN)) {
+            alert('El RTN del emisor debe contener 14 dígitos.');
+            return;
+        }
+        const from = $('settingsRangeFrom') ? $('settingsRangeFrom').value.trim() : '';
+        const to = $('settingsRangeTo') ? $('settingsRangeTo').value.trim() : '';
+        if ((from && !validRange(from)) || (to && !validRange(to))) {
+            alert('Para factura, el rango debe usar NNN-NNN-01-NNNNNNNN (01 = Factura).');
+            return;
+        }
+        if (from && to && (rangePrefix(from) !== rangePrefix(to) || rangeSeq(from) > rangeSeq(to))) {
+            alert('El rango inicial y final deben tener el mismo establecimiento, punto de emisión y tipo de documento, y el inicio no puede superar el final.');
+            return;
+        }
+        const printerRTN = f.printerRTN || '';
+        if (printerRTN && !validRTN(printerRTN)) {
+            alert('El RTN de la imprenta debe contener 14 dígitos.');
+            return;
+        }
+        return oldSave.apply(this, arguments);
+    };
+
+    function fiscalReady() {
+        const c = appData.company || {}, f = c.fiscal || {}, x = sarCfg();
+        return !!(
+            f.cai && validRange(f.from) && validRange(f.to) &&
+            rangePrefix(f.from) === rangePrefix(f.to) &&
+            rangeSeq(f.from) <= rangeSeq(f.to) &&
+            f.deadline && validRTN(c.rtn) &&
+            (x.legalName || c.name) && x.matrixAddress &&
+            x.establishmentAddress && c.phone && c.email
+        );
+    }
+    window.ONLG_SAR_FISCAL_READY = fiscalReady;
+
+    // No genera números que parezcan autorizados cuando faltan datos de autorización.
+    const oldNextFiscalNumber = nextFiscalNumber;
+    nextFiscalNumber = function () {
+        if (!fiscalReady()) return 'INT-' + Date.now().toString();
+        return oldNextFiscalNumber.apply(this, arguments);
+    };
+
+    // Verifica vigencia y coherencia de la autorización cuando el negocio ya configuró un CAI.
+    fxProblem = function () {
+        const f = fxCfg();
+        if (!f.cai) return '';
+        if (!f.from || !f.to || !f.deadline) return 'La configuración fiscal está incompleta. Completa CAI, rango autorizado y fecha límite en Ajustes.';
+        if (!validRange(f.from) || !validRange(f.to) || rangePrefix(f.from) !== rangePrefix(f.to) || rangeSeq(f.from) > rangeSeq(f.to)) {
+            return 'El rango fiscal no es válido. Revisa establecimiento, punto de emisión, tipo 01 y correlativos.';
+        }
+        if (!fiscalReady()) return 'Faltan datos fiscales del emisor. Completa RTN, razón social, direcciones, teléfono y correo en Ajustes.';
+        if (new Date(f.deadline + 'T23:59:59') < new Date()) return 'La fecha límite de emisión del CAI venció. No emitas documentos con esta autorización.';
+        const next = Math.max((f.last || 0) + 1, rangeSeq(f.from) || 1);
+        if (next > rangeSeq(f.to)) return 'Se agotó el rango autorizado. Solicita una nueva autorización antes de emitir más facturas.';
+        return '';
+    };
+
+    // Validación del comprador y de los datos específicos de cada operación.
+    const oldCompleteSale = completeSale;
+    completeSale = function () {
+        const total = (typeof calculateCurrentSaleTotals === 'function')
+            ? calculateCurrentSaleTotals().total : 0;
+        const rtn = digits($('saleCustomerRtn') ? $('saleCustomerRtn').value : '');
+        const buyerId = $('saleCustomerIdentification') ? $('saleCustomerIdentification').value.trim() : '';
+        const buyerName = $('saleCustomerInput') ? $('saleCustomerInput').value.trim() : '';
+        const type = $('invoiceType') ? $('invoiceType').value : '';
+        const rate = appData.company.currency || 'HNL';
+        const exchangeRate = parseFloat($('saleExchangeRate') ? $('saleExchangeRate').value : '') || 0;
+        const totalInLempiras = rate === 'HNL' ? total : total * exchangeRate;
+        const buyerType = $('saleBuyerFiscalType') ? $('saleBuyerFiscalType').value : 'consumer';
+
+        if (rtn && rtn.length !== 14) {
+            alert('El RTN del comprador debe contener 14 dígitos.');
+            return;
+        }
+        if (type === 'invoice' && rtn.length !== 14) {
+            alert('Para este tipo de factura debes indicar el RTN de 14 dígitos del comprador.');
+            return;
+        }
+        if (buyerType === 'taxpayer' && rtn.length !== 14) {
+            alert('Para un obligado tributario que requiere sustentar crédito fiscal, registra su RTN de 14 dígitos.');
+            return;
+        }
+        if (buyerType === 'exempt' && !(($('saleExemptOrderNo') && $('saleExemptOrderNo').value.trim()) || ($('saleExoneratedRegNo') && $('saleExoneratedRegNo').value.trim()) || ($('saleSagRegNo') && $('saleSagRegNo').value.trim()))) {
+            alert('Para un comprador exonerado debes registrar el número de Orden de Compra Exenta, Constancia de Registro de Exonerados o registro SAG que corresponda.');
+            return;
+        }
+        if (totalInLempiras > 10000 && (!buyerName || (!rtn && !buyerId))) {
+            alert('En ventas a consumidor final mayores de L 10,000 debes identificar al comprador: nombre y tipo/número de documento de identidad. Registra el dato en los campos del cliente.');
+            return;
+        }
+        const exNo = $('saleExemptOrderNo') ? $('saleExemptOrderNo').value.trim() : '';
+        const exReg = $('saleExoneratedRegNo') ? $('saleExoneratedRegNo').value.trim() : '';
+        const sag = $('saleSagRegNo') ? $('saleSagRegNo').value.trim() : '';
+        if (rate !== 'HNL') {
+            const fx = exchangeRate;
+            if (!(fx > 0)) {
+                alert('Cuando factures en otra moneda debes indicar el tipo de cambio vigente a la fecha de emisión.');
+                return;
+            }
+        }
+        return oldCompleteSale.apply(this, arguments);
+    };
+
+    // Limpiar los campos de la operación después de completar o cancelar una venta.
+    const oldClearSale = clearSale;
+    clearSale = function () {
+        const result = oldClearSale.apply(this, arguments);
+        ['saleCustomerIdentification','saleExemptOrderNo','saleExoneratedRegNo','saleSagRegNo','saleExchangeRate'].forEach(id => {
+            if ($(id)) $(id).value = '';
+        });
+        return result;
+    };
+
+    // Mostrar tipo de cambio solo si el negocio ha seleccionado una moneda distinta del lempira.
+    function updateExchangeRateVisibility() {
+        const row = $('saleExchangeRateRow');
+        if (row) row.style.display = (appData.company.currency || 'HNL') === 'HNL' ? 'none' : '';
+    }
+    document.addEventListener('DOMContentLoaded', updateExchangeRateVisibility);
+    const oldIntlSave = saveInternationalSettings;
+    if (typeof oldIntlSave === 'function') {
+        saveInternationalSettings = function () {
+            const result = oldIntlSave.apply(this, arguments);
+            setTimeout(updateExchangeRateVisibility, 0);
+            return result;
+        };
+    }
+
+    // Complementa el detalle de la factura con los datos exigidos según la operación.
+    const oldIvtParts = ivtParts;
+    ivtParts = function (sale, customer) {
+        const P = oldIvtParts.apply(this, arguments);
+        const c = appData.company || {}, f = c.fiscal || {}, x = sarCfg();
+        P.name = x.legalName || c.name || P.name;
+        if (x.tradeName && x.tradeName !== P.name) P.contact.unshift('Nombre comercial: ' + escapeHtml(x.tradeName));
+        if (x.matrixAddress) P.contact.unshift('Casa matriz: ' + escapeHtml(x.matrixAddress));
+        if (x.establishmentAddress) P.contact.unshift('Establecimiento / punto de emisión: ' + escapeHtml(x.establishmentAddress));
+        if (sale.customerIdentification) P.cx.push('Identificación: ' + escapeHtml(sale.customerIdentification));
+        if (sale.customerRtn) P.cx.push('RTN: ' + escapeHtml(sale.customerRtn));
+        return P;
+    };
+
+    // Sobrescribe la sección fiscal anterior: identifica claramente recibos internos y muestra los datos SAR configurados.
+    fxExtra = function (sale) {
+        const c = appData.company || {}, f = fxCfg(), x = sarCfg();
+        const fm = formatMoney, ready = fiscalReady();
+        const taxRate = Number(sale.taxRate !== undefined ? sale.taxRate : c.taxRate) || 0;
+        const tax = Number(sale.tax) || 0;
+        const discount = Number(sale.discount) || 0;
+        const taxableBase = Math.max(0, (Number(sale.subtotal) || 0) - discount);
+        const deadline = f.deadline ? f.deadline.split('-').reverse().join('/') : '';
+        const rtn = digits(sale.customerRtn);
+        const buyerId = sale.customerIdentification || '';
+        const ix = c.invoiceExtra || {};
+        const esc = v => escapeHtml(String(v || ''));
+        const line = v => '<div>' + v + '</div>';
+        const fields = [];
+        if (sale.exemptOrderNo) fields.push(line('<b>Orden de compra exenta:</b> ' + esc(sale.exemptOrderNo)));
+        if (sale.exoneratedRegNo) fields.push(line('<b>Constancia de Registro de Exonerados:</b> ' + esc(sale.exoneratedRegNo)));
+        if (sale.sagRegNo) fields.push(line('<b>Registro SAG / sector agroindustrial:</b> ' + esc(sale.sagRegNo)));
+        if (ix.exemptOrderNo || ix.exoneratedRegNo || ix.sagRegNo || ix.exoneratedCardNo) {
+            fields.push(line('<i>Revisa los datos de exoneración configurados; los datos del comprador deben corresponder a esta operación.</i>'));
+        }
+        const fiscalHead = ready
+            ? line('<b>CAI:</b> ' + esc(f.cai)) +
+              line('<b>Rango autorizado:</b> ' + esc(f.from) + ' al ' + esc(f.to)) +
+              line('<b>Fecha límite de emisión:</b> ' + esc(deadline))
+            : line('<b style="color:#991b1b">COMPROBANTE INTERNO — NO ES DOCUMENTO FISCAL AUTORIZADO POR LA SAR</b>');
+        const currencyCode = c.currency || 'HNL';
+        const currencyLine = currencyCode === 'HNL'
+            ? line('<b>Moneda:</b> Lempira (L)')
+            : line('<b>Moneda:</b> ' + esc(currencyCode) + ' · <b>Tipo de cambio:</b> ' + esc(sale.exchangeRate || 'No registrado') + ' L por unidad');
+        const converted = currencyCode !== 'HNL' && sale.exchangeRate
+            ? line('<b>Equivalente en lempiras:</b> L ' + (Number(sale.total || 0) * Number(sale.exchangeRate)).toFixed(2))
+            : '';
+        const buyerLine = rtn
+            ? line('<b>RTN del comprador:</b> ' + esc(rtn))
+            : (buyerId ? line('<b>Identificación del comprador:</b> ' + esc(buyerId)) : line('<b>Adquirente:</b> CONSUMIDOR FINAL'));
+        const taxTable = '<table style="width:100%;border-collapse:collapse;text-align:right;margin-top:.35rem">' +
+            '<tr><th style="text-align:left">Concepto</th><th>Base / valor</th></tr>' +
+            '<tr><td style="text-align:left">Subtotal antes de descuentos</td><td>' + fm(sale.subtotal || 0) + '</td></tr>' +
+            '<tr><td style="text-align:left">Descuentos y rebajas</td><td>-' + fm(discount) + '</td></tr>' +
+            '<tr><td style="text-align:left">Base gravada (una sola tasa configurada)</td><td>' + fm(taxableBase) + '</td></tr>' +
+            '<tr><td style="text-align:left">ISV (' + taxRate + '%)</td><td>' + fm(tax) + '</td></tr>' +
+            '<tr><td style="text-align:left"><b>Total</b></td><td><b>' + fm(sale.total || 0) + '</b></td></tr></table>';
+        const printer = (x.printerName || x.printerRTN || x.printerCertificate)
+            ? line('<b>Imprenta:</b> ' + esc(x.printerName) + ' · RTN: ' + esc(x.printerRTN) + ' · Certificado: ' + esc(x.printerCertificate))
+            : '';
+        const foot = '<div style="font-size:.78em;margin-top:.6rem;border-top:1px dashed #999;padding-top:.4rem;line-height:1.5">' +
+            fiscalHead + buyerLine + currencyLine + converted + taxTable +
+            line('<b>SON:</b> ' + esc(sale.totalWords || numeroALetras(sale.total))) +
+            fields.join('') + printer +
+            (ready ? line('<b>Original:</b> Cliente · <b>Copia:</b> Obligado tributario emisor') : '') +
+            (ix.footerMsg ? line(esc(ix.footerMsg)) : '') +
+            (!ready ? line('No utilices este comprobante como factura fiscal ni como respaldo de crédito fiscal.') : '') +
+            '</div>';
+        return { head: [], foot };
+    };
+
+    const oldIvtPartsForSAR = ivtParts;
+    // El wrapper previo ya añade CAI/rango; sustituimos su pie con la versión completa.
+    ivtParts = function (sale, customer) {
+        const P = oldIvtPartsForSAR.apply(this, arguments);
+        P.fx = fxExtra(sale);
+        return P;
+    };
+    const oldIvtTotals = ivtTotals;
+    ivtTotals = function (P) {
+        // El wrapper fiscal anterior ya añade P.fx.foot; no duplicarlo.
+        return oldIvtTotals.apply(this, arguments);
+    };
+
+    const oldIvtRenderForCopies = ivtRender;
+    ivtRender = function (n, col, sale, customer, plain) {
+        const original = oldIvtRenderForCopies.apply(this, arguments);
+        if (plain || !fiscalReady()) return original;
+        const copy = oldIvtRenderForCopies.call(this, n, col, sale, customer, false);
+        return '<style>@media print{.sar-copy-page{break-after:page;page-break-after:always}.sar-copy-page:last-child{break-after:auto;page-break-after:auto}}.sar-copy-label{font:700 11px Arial,sans-serif;text-align:center;padding:5px;border:1px dashed #64748b;margin:0 0 6px}</style>' +
+            '<section class="sar-copy-page"><div class="sar-copy-label">ORIGINAL — CLIENTE</div>' + original + '</section>' +
+            '<section class="sar-copy-page"><div class="sar-copy-label">COPIA — OBLIGADO TRIBUTARIO EMISOR</div>' + copy + '</section>';
+    };
+
+    // Advertencia visible en la configuración: las reglas de impuestos por artículo no están implementadas aún.
+    if (fiscalCard && !$('sarTaxScopeNotice')) {
+        const note = document.createElement('div');
+        note.id = 'sarTaxScopeNotice';
+        note.className = 'alert alert-warning';
+        note.innerHTML = '<b>Alcance pendiente de validar:</b> este programa calcula una sola tasa de ISV para toda la venta. Para operaciones mixtas se necesita clasificar cada producto/servicio como gravado por tarifa, exento, exonerado o tasa cero y calcular subtotales separados. No emitas facturas de operaciones mixtas hasta implementar y validar esa clasificación.';
+        fiscalCard.appendChild(note);
+    }
+})();
+
 </script>
 
 </body>
